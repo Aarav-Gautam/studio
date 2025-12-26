@@ -1,189 +1,142 @@
 "use client";
 
 import * as React from "react";
-import { Search, FileCode2 } from "lucide-react";
-import { Card, CardContent, CardHeader, CardTitle, CardDescription } from "@/components/ui/card";
+import { useRouter } from "next/navigation";
+import { Search, Clock, Timer, Settings } from "lucide-react";
 import { Input } from "@/components/ui/input";
-import { Textarea } from "@/components/ui/textarea";
-import { Label } from "@/components/ui/label";
+import { Button } from "@/components/ui/button";
+import {
+  Dialog,
+  DialogContent,
+  DialogHeader,
+  DialogTitle,
+  DialogTrigger,
+} from "@/components/ui/dialog";
 
-const initialHtmlContent = `<!DOCTYPE html>
-<html lang="en">
-<head>
-    <title>Sample Document</title>
-</head>
-<body>
-    <h1>Welcome to HTML Search Buddy</h1>
-    <p>This is a simple tool to demonstrate <strong>client-side search</strong> within an HTML document. You can edit this HTML content in the text area.</p>
-    
-    <h2>How It Works</h2>
-    <p>Just type a query in the search box above. The tool will instantly highlight all occurrences in this preview pane. It's fast, efficient, and happens entirely in your browser.</p>
-    
-    <h3>Features:</h3>
-    <ul>
-        <li>Fast searching capabilities</li>
-        <li>Real-time highlighting of matches</li>
-        <li>Works offline without a server</li>
-    </ul>
-    
-    <p>Try searching for words like "HTML", "search", or "highlight". See how quickly the content updates!</p>
-</body>
-</html>
-`;
-
-export default function Home() {
-  const [htmlContent, setHtmlContent] = React.useState(initialHtmlContent);
-  const [searchQuery, setSearchQuery] = React.useState("");
-  const contentRef = React.useRef<HTMLDivElement>(null);
-  const [matchCount, setMatchCount] = React.useState(0);
+const ClockDisplay = () => {
+  const [time, setTime] = React.useState(new Date());
 
   React.useEffect(() => {
-    const contentElement = contentRef.current;
-    if (!contentElement) return;
-
-    // 1. Unhighlight previous results by replacing <mark> tags with their text content
-    const unhighlight = (node: Element) => {
-      const marks = node.querySelectorAll('mark');
-      marks.forEach(mark => {
-        const parent = mark.parentNode;
-        if (parent) {
-          while (mark.firstChild) {
-            parent.insertBefore(mark.firstChild, mark);
-          }
-          parent.removeChild(mark);
-          parent.normalize(); // Merge adjacent text nodes
-        }
-      });
-    };
-    unhighlight(contentElement);
-
-    if (!searchQuery.trim()) {
-      setMatchCount(0);
-      return;
-    }
-
-    // 2. Highlight new results using a TreeWalker for safe DOM traversal
-    let count = 0;
-    const highlight = (node: Node, query: string) => {
-      const regex = new RegExp(query.replace(/[.*+?^${}()|[\]\\]/g, '\\$&'), 'gi');
-      const walker = document.createTreeWalker(node, NodeFilter.SHOW_TEXT);
-      const nodesToProcess: Text[] = [];
-      let currentNode;
-      
-      while (currentNode = walker.nextNode()) {
-        const parentTag = currentNode.parentElement?.tagName.toLowerCase();
-        // Avoid traversing script and style tags
-        if (parentTag !== 'script' && parentTag !== 'style') {
-          nodesToProcess.push(currentNode as Text);
-        }
-      }
-
-      nodesToProcess.forEach(textNode => {
-        const text = textNode.nodeValue;
-        if (!text) return;
-
-        const matches = [...text.matchAll(regex)];
-        if (matches.length > 0) {
-          count += matches.length;
-          const parent = textNode.parentNode;
-          if (parent) {
-            const fragment = document.createDocumentFragment();
-            let lastIndex = 0;
-            matches.forEach(match => {
-              const index = match.index!;
-              const matchedText = match[0];
-              if (index > lastIndex) {
-                fragment.appendChild(document.createTextNode(text.substring(lastIndex, index)));
-              }
-              const mark = document.createElement('mark');
-              mark.appendChild(document.createTextNode(matchedText));
-              fragment.appendChild(mark);
-              lastIndex = index + matchedText.length;
-            });
-
-            if (lastIndex < text.length) {
-              fragment.appendChild(document.createTextNode(text.substring(lastIndex)));
-            }
-            parent.replaceChild(fragment, textNode);
-          }
-        }
-      });
-    };
-
-    highlight(contentElement, searchQuery);
-    setMatchCount(count);
-  }, [searchQuery, htmlContent]); // Re-run when search query or HTML content changes
+    const intervalId = setInterval(() => {
+      setTime(new Date());
+    }, 1000);
+    return () => clearInterval(intervalId);
+  }, []);
 
   return (
-    <main className="min-h-screen p-4 sm:p-6 md:p-8">
-      <div className="max-w-7xl mx-auto">
-        <header className="text-center mb-8">
-          <h1 className="text-4xl font-bold tracking-tight text-foreground sm:text-5xl font-headline">
-            HTML Search Buddy
-          </h1>
-          <p className="mt-3 text-lg text-muted-foreground max-w-2xl mx-auto">
-            Instantly search through any HTML content. Paste your code, type your query, and see the magic happen.
-          </p>
-        </header>
+    <div className="text-6xl font-bold font-mono">
+      {time.toLocaleTimeString()}
+    </div>
+  );
+};
 
-        <div className="mb-8 max-w-2xl mx-auto">
-          <Label htmlFor="search" className="sr-only">Search</Label>
-          <div className="relative">
-            <Search className="absolute left-3 top-1/2 -translate-y-1/2 h-5 w-5 text-muted-foreground" />
-            <Input
-              id="search"
-              type="search"
-              placeholder="Search content..."
-              className="pl-10 text-base"
-              value={searchQuery}
-              onChange={(e) => setSearchQuery(e.target.value)}
-              aria-label="Search content"
-            />
-             {searchQuery && (
-              <div className="absolute right-3 top-1/2 -translate-y-1/2 text-sm text-muted-foreground">
-                {matchCount} {matchCount === 1 ? 'match' : 'matches'}
-              </div>
-            )}
-          </div>
-        </div>
+const TimerDisplay = () => {
+  const [seconds, setSeconds] = React.useState(600);
+  const [isActive, setIsActive] = React.useState(false);
 
-        <div className="grid md:grid-cols-2 gap-8">
-          <Card className="shadow-lg">
-            <CardHeader>
-              <div className="flex items-center gap-3">
-                <FileCode2 className="h-6 w-6 text-primary" />
-                <CardTitle className="text-2xl font-headline">HTML Input</CardTitle>
-              </div>
-              <CardDescription>Paste your HTML content below to get started.</CardDescription>
-            </CardHeader>
-            <CardContent>
-              <Textarea
-                value={htmlContent}
-                onChange={(e) => setHtmlContent(e.target.value)}
-                placeholder="Paste your HTML here..."
-                className="h-[60vh] font-mono text-sm resize-y"
-                aria-label="HTML content input"
-              />
-            </CardContent>
-          </Card>
-          <Card className="shadow-lg">
-            <CardHeader>
-               <CardTitle className="text-2xl font-headline">Preview & Results</CardTitle>
-              <CardDescription>
-                Your rendered HTML with search results highlighted.
-              </CardDescription>
-            </CardHeader>
-            <CardContent>
-              <div
-                ref={contentRef}
-                className="h-[60vh] overflow-auto rounded-lg border bg-white p-4"
-                dangerouslySetInnerHTML={{ __html: htmlContent }}
-                aria-live="polite"
-              />
-            </CardContent>
-          </Card>
+  React.useEffect(() => {
+    let interval: NodeJS.Timeout | null = null;
+    if (isActive && seconds > 0) {
+      interval = setInterval(() => {
+        setSeconds((seconds) => seconds - 1);
+      }, 1000);
+    } else if (!isActive && seconds !== 0) {
+      clearInterval(interval!);
+    }
+     if (seconds === 0 && interval) {
+        clearInterval(interval);
+    }
+    return () => clearInterval(interval!);
+  }, [isActive, seconds]);
+
+  const toggle = () => {
+    setIsActive(!isActive);
+  };
+
+  const reset = () => {
+    setSeconds(600);
+    setIsActive(false);
+  };
+  
+  const formatTime = () => {
+    const minutes = Math.floor(seconds / 60);
+    const secs = seconds % 60;
+    return `${minutes.toString().padStart(2, '0')}:${secs.toString().padStart(2, '0')}`;
+  };
+
+  return (
+    <div className="text-center">
+        <div className="text-6xl font-bold font-mono mb-4">{formatTime()}</div>
+        <div className="space-x-4">
+            <Button onClick={toggle}>{isActive ? 'Pause' : 'Start'}</Button>
+            <Button onClick={reset} variant="secondary">Reset</Button>
         </div>
+    </div>
+  );
+};
+
+
+export default function Home() {
+  const [searchQuery, setSearchQuery] = React.useState("");
+  const router = useRouter();
+
+  const handleSearch = (e: React.FormEvent) => {
+    e.preventDefault();
+    if (searchQuery.trim()) {
+      router.push(`/search?q=${encodeURIComponent(searchQuery)}`);
+    }
+  };
+
+  return (
+    <main className="min-h-screen flex flex-col items-center justify-center p-4 sm:p-6 md:p-8">
+      <div className="absolute top-4 right-4 flex gap-2">
+        <Dialog>
+            <DialogTrigger asChild>
+                <Button variant="ghost" size="icon"><Clock className="h-5 w-5"/></Button>
+            </DialogTrigger>
+            <DialogContent className="sm:max-w-[425px]">
+                <DialogHeader>
+                    <DialogTitle>Clock</DialogTitle>
+                </DialogHeader>
+                <ClockDisplay />
+            </DialogContent>
+        </Dialog>
+        <Dialog>
+            <DialogTrigger asChild>
+                <Button variant="ghost" size="icon"><Timer className="h-5 w-5"/></Button>
+            </DialogTrigger>
+            <DialogContent className="sm:max-w-[425px]">
+                <DialogHeader>
+                    <DialogTitle>Timer</DialogTitle>
+                </DialogHeader>
+                <TimerDisplay />
+            </DialogContent>
+        </Dialog>
       </div>
+      <header className="text-center mb-8">
+        <h1 className="text-8xl font-bold tracking-tight text-primary font-headline">
+          Aarav
+        </h1>
+      </header>
+
+      <form onSubmit={handleSearch} className="w-full max-w-2xl">
+        <div className="relative">
+          <Search className="absolute left-3 top-1/2 -translate-y-1/2 h-5 w-5 text-muted-foreground" />
+          <Input
+            id="search"
+            type="search"
+            placeholder="Search the web..."
+            className="pl-10 text-base h-12 rounded-full shadow-lg"
+            value={searchQuery}
+            onChange={(e) => setSearchQuery(e.target.value)}
+            aria-label="Search the web"
+          />
+        </div>
+        <div className="flex justify-center mt-6 gap-4">
+            <Button type="submit" size="lg">Aarav Search</Button>
+            <Button type="button" size="lg" variant="secondary" onClick={() => router.push(`/search?q=${encodeURIComponent("I'm Feeling Lucky")}`)}>I'm Feeling Lucky</Button>
+        </div>
+      </form>
     </main>
   );
 }

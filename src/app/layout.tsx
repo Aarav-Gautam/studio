@@ -3,8 +3,8 @@ import './globals.css';
 import { Toaster } from "@/components/ui/toaster"
 
 export const metadata: Metadata = {
-  title: 'HTML Search Buddy',
-  description: 'A client-side search engine for your HTML content.',
+  title: 'Aarav Search',
+  description: 'Your friendly web search engine.',
 };
 
 export default function RootLayout({
