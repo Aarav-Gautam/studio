@@ -32,22 +32,26 @@ const ClockDisplay = () => {
 };
 
 const TimerDisplay = () => {
+  const [mounted, setMounted] = React.useState(false);
   const [seconds, setSeconds] = React.useState(600);
   const [isActive, setIsActive] = React.useState(false);
 
   React.useEffect(() => {
+    setMounted(true);
     let interval: NodeJS.Timeout | null = null;
     if (isActive && seconds > 0) {
       interval = setInterval(() => {
         setSeconds((seconds) => seconds - 1);
       }, 1000);
     } else if (!isActive && seconds !== 0) {
-      clearInterval(interval!);
+      if(interval) clearInterval(interval);
     }
      if (seconds === 0 && interval) {
         clearInterval(interval);
     }
-    return () => clearInterval(interval!);
+    return () => {
+      if(interval) clearInterval(interval)
+    };
   }, [isActive, seconds]);
 
   const toggle = () => {
@@ -64,6 +68,18 @@ const TimerDisplay = () => {
     const secs = seconds % 60;
     return `${minutes.toString().padStart(2, '0')}:${secs.toString().padStart(2, '0')}`;
   };
+
+  if (!mounted) {
+    return (
+        <div className="text-center">
+            <div className="text-6xl font-bold font-mono mb-4">10:00</div>
+            <div className="space-x-4">
+                <Button>Start</Button>
+                <Button variant="secondary">Reset</Button>
+            </div>
+        </div>
+    );
+  }
 
   return (
     <div className="text-center">
