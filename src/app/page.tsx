@@ -14,9 +14,10 @@ import {
 } from "@/components/ui/dialog";
 
 const ClockDisplay = () => {
-  const [time, setTime] = React.useState(new Date());
+  const [time, setTime] = React.useState<Date | null>(null);
 
   React.useEffect(() => {
+    setTime(new Date());
     const intervalId = setInterval(() => {
       setTime(new Date());
     }, 1000);
@@ -25,7 +26,7 @@ const ClockDisplay = () => {
 
   return (
     <div className="text-6xl font-bold font-mono">
-      {time.toLocaleTimeString()}
+      {time ? time.toLocaleTimeString() : "00:00:00"}
     </div>
   );
 };
