@@ -3,43 +3,9 @@
 import * as React from "react";
 import Link from "next/link";
 import { useSearchParams, useRouter } from "next/navigation";
-import { Search, Clock, Timer, Settings } from "lucide-react";
+import { Search } from "lucide-react";
 import { Input } from "@/components/ui/input";
-import { Button } from "@/components/ui/button";
-
-const mockResults = [
-  {
-    title: "Beautiful-React-Hooks - A collection of beautiful and (hopefully) useful React hooks.",
-    link: "#",
-    displayLink: "github.com",
-    snippet: "A collection of beautiful and (hopefully) useful React hooks to speed-up your components and hooks development.",
-  },
-  {
-    title: "React Hooks",
-    link: "#",
-    displayLink: "reactjs.org",
-    snippet: "Hooks are a new addition in React 16.8. They let you use state and other React features without writing a class. This new function `useState` is the first “Hook” we’ll learn about.",
-  },
-  {
-    title: "Awesome React Hooks",
-    link: "#",
-    displayLink: "github.com",
-    snippet: "A curated list about React Hooks. Contribute to rehooks/awesome-react-hooks development by creating an account on GitHub.",
-  },
-  {
-    title: "React Hooks Tutorial for Beginners",
-    link: "#",
-    displayLink: "youtube.com",
-    snippet: "Learn React Hooks in this beginner tutorial. We'll cover useState, useEffect, useContext, and custom hooks.",
-  },
-   {
-    title: "Getting started with React",
-    link: "#",
-    displayLink: "developer.mozilla.org",
-    snippet: "React is a JavaScript library for building user interfaces. Learn what React is, how to get started, and how to build your first React app.",
-  },
-];
-
+import { search, type SearchOutput } from "@/ai/flows/search-flow";
 
 export default function SearchPage() {
   const searchParams = useSearchParams();
@@ -47,13 +13,29 @@ export default function SearchPage() {
   const initialQuery = searchParams.get("q") || "";
   const [searchQuery, setSearchQuery] = React.useState(initialQuery);
   const [loading, setLoading] = React.useState(true);
+  const [results, setResults] = React.useState<SearchOutput>([]);
 
   React.useEffect(() => {
-    setLoading(true);
-    const timer = setTimeout(() => {
+    const performSearch = async () => {
+      if (initialQuery) {
+        setLoading(true);
+        setResults([]);
+        try {
+          const searchResults = await search({ query: initialQuery });
+          setResults(searchResults);
+        } catch (error) {
+          console.error("Search failed:", error);
+          // Optionally, set an error state to show in the UI
+        } finally {
+          setLoading(false);
+        }
+      } else {
         setLoading(false);
-    }, 500); // Simulate network delay
-    return () => clearTimeout(timer);
+        setResults([]);
+      }
+    };
+
+    performSearch();
   }, [initialQuery]);
 
   const handleSearch = (e: React.FormEvent) => {
@@ -100,11 +82,11 @@ export default function SearchPage() {
             </div>
         ) : (
             <>
-                <p className="text-sm text-muted-foreground mb-4">About {mockResults.length} results for "{initialQuery}"</p>
+                {results.length > 0 && <p className="text-sm text-muted-foreground mb-4">About {results.length} results for "{initialQuery}"</p>}
                 <div className="space-y-6">
-                {mockResults.map((result, index) => (
+                {results.map((result, index) => (
                     <div key={index}>
-                    <a href={result.link} className="group">
+                    <a href={result.link} className="group" target="_blank" rel="noopener noreferrer">
                         <p className="text-sm text-foreground">{result.displayLink}</p>
                         <h2 className="text-xl text-primary group-hover:underline">
                         {result.title}
